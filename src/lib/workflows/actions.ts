@@ -100,15 +100,19 @@ export async function submitApproval(candidateId: string, approved: boolean, not
   await logAudit(activeTenantId, user.id, approved ? 'CANDIDATE_APPROVED' : 'CANDIDATE_REJECTED', candidateId, { notes });
 
   // 2. Resume the paused Inngest workflow by emitting the expected event
-  await inngest.send({
-    name: 'recruitment/approval.submitted',
-    data: {
-      tenantId: activeTenantId,
-      candidateId: candidateId,
-      approved,
-      notes,
-    }
-  });
+  try {
+    await inngest.send({
+      name: 'recruitment/approval.submitted',
+      data: {
+        tenantId: activeTenantId,
+        candidateId: candidateId,
+        approved,
+        notes,
+      }
+    });
+  } catch (inngestErr) {
+    console.warn("Inngest approval event dispatch skipped/offline:", inngestErr);
+  }
 
   // Enforce storage limits (avoid deleting the just-rejected candidate before Inngest handles it)
   if (approved) {

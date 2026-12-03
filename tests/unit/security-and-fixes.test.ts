@@ -64,6 +64,9 @@ describe('Security & Functional Fix Verification', () => {
     it('returns 401 when auth headers are missing', async () => {
       const req = new Request('http://localhost:3000/api/webhooks/vacancies', {
         method: 'POST',
+        headers: {
+          'x-forwarded-for': '127.0.0.1',
+        },
         body: JSON.stringify({ title: 'Dev', full_description: 'React' }),
       });
       const res = await vacancyWebhookPost(req);
@@ -74,6 +77,7 @@ describe('Security & Functional Fix Verification', () => {
       const req = new Request('http://localhost:3000/api/webhooks/vacancies', {
         method: 'POST',
         headers: {
+          'x-forwarded-for': '127.0.0.1',
           'x-api-key': 'test-key',
           'x-tenant-id': 'not-a-uuid',
         },

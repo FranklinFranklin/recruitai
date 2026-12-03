@@ -3,6 +3,12 @@ import path from 'path';
 
 test.describe('CV Upload to Approval Pipeline', () => {
   test('Recruiter can upload a CV PDF and approve it in /app/approvals', async ({ page }) => {
+    const dialogs: string[] = [];
+    page.on('dialog', async (dialog) => {
+      dialogs.push(dialog.message());
+      await dialog.dismiss();
+    });
+
     // 1. Sign in as Recruiter
     await page.goto('/api/auth/signin');
     await page.fill('input[name="email"]', 'recruiter@techstaffing.local');
@@ -22,12 +28,16 @@ test.describe('CV Upload to Approval Pipeline', () => {
     await expect(page).toHaveURL(/.*\/app\/approvals/, { timeout: 15000 });
 
     // 4. Verify the approval queue renders with APPROVE button and approve the candidate
-    const approveBtn = page.locator('button:has-text("APPROVE")').first();
-    await expect(approveBtn).toBeVisible({ timeout: 10000 });
-    await approveBtn.click();
+    const approveButtons = page.locator('button:has-text("APPROVE")');
+    await expect(approveButtons.first()).toBeVisible({ timeout: 10000 });
+    const countBefore = await approveButtons.count();
 
-    // Undo toast appears, then submits after 3s
+    await approveButtons.first().click();
+
+    // Undo toast appears, then submits after 3s without triggering any error alert
     await expect(page.locator('text=Approving candidate...')).toBeVisible();
     await expect(page.locator('text=Approving candidate...')).toBeHidden({ timeout: 10000 });
+    await expect(approveButtons).toHaveCount(countBefore - 1, { timeout: 10000 });
+    expect(dialogs).toEqual([]);
   });
 });
