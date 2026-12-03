@@ -14,13 +14,15 @@ const ALLOWED_WEBHOOK_DOMAINS = [
 /**
  * Validates a webhook URL against SSRF and internal IP risks.
  */
-function isValidWebhookUrl(url: string): boolean {
+export function isValidWebhookUrl(url: string): boolean {
   try {
     const parsed = new URL(url);
     if (parsed.protocol !== 'https:') return false;
     
-    // Check against strict allowlist
-    const isAllowed = ALLOWED_WEBHOOK_DOMAINS.some(domain => parsed.hostname.endsWith(domain));
+    // Check against strict allowlist (exact domain or subdomain)
+    const isAllowed = ALLOWED_WEBHOOK_DOMAINS.some(
+      domain => parsed.hostname === domain || parsed.hostname.endsWith(`.${domain}`)
+    );
     if (!isAllowed) return false;
 
     return true;

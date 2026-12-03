@@ -1,6 +1,6 @@
-import { db } from '@/lib/db';
+import { db, withTenant } from '@/lib/db';
 import { candidates, auditLogs } from '@/lib/db/schema';
-import { lte, eq, and } from 'drizzle-orm';
+import { lte, eq, and, inArray } from 'drizzle-orm';
 import { inngest } from './client';
 
 /**
@@ -19,34 +19,35 @@ export const anonymizeOldCandidates = inngest.createFunction(
       const thirtyDaysAgo = new Date();
       thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
-      // Find candidates that were exported to ATS > 30 days ago.
-      // We assume status 'EXPORTED' or similar marks completion.
+      // Find candidates that were exported/approved > 30 days ago.
       const oldCandidates = await db.select({ id: candidates.id, tenantId: candidates.tenantId })
         .from(candidates)
         .where(
           and(
-            eq(candidates.status, 'EXPORTED'),
+            inArray(candidates.status, ['EXPORTED', 'APPROVED']),
             lte(candidates.createdAt, thirtyDaysAgo)
           )
         );
 
       for (const candidate of oldCandidates) {
-        // Overwrite PII fields
-        await db.update(candidates)
-          .set({
-            firstName: 'REDACTED',
-            lastName: 'REDACTED',
-            email: 'redacted@privacy.local',
-            resumeUrl: null, // Remove link to the document
-          })
-          .where(eq(candidates.id, candidate.id));
+        await withTenant(candidate.tenantId, async (tx) => {
+          // Overwrite PII fields
+          await tx.update(candidates)
+            .set({
+              firstName: 'REDACTED',
+              lastName: 'REDACTED',
+              email: 'redacted@privacy.local',
+              resumeUrl: null, // Remove link to the document
+            })
+            .where(eq(candidates.id, candidate.id));
 
-        // Create an audit log record
-        await db.insert(auditLogs).values({
-          tenantId: candidate.tenantId,
-          action: 'CANDIDATE_ANONYMIZED',
-          resourceId: candidate.id,
-          details: 'Candidate PII purged automatically per 30-day retention policy.',
+          // Create an audit log record
+          await tx.insert(auditLogs).values({
+            tenantId: candidate.tenantId,
+            action: 'CANDIDATE_ANONYMIZED',
+            resourceId: candidate.id,
+            details: 'Candidate PII purged automatically per 30-day retention policy.',
+          });
         });
       }
       

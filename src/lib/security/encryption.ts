@@ -32,7 +32,7 @@ export function encryptToken(text: string): string {
   // We use pbkdf2 to derive the actual encryption key from the master key + salt
   const key = crypto.pbkdf2Sync(getMasterKey(), salt, 100000, 32, 'sha512');
   
-  const cipher = crypto.createCipheriv(ALGORITHM, iv, key);
+  const cipher = crypto.createCipheriv(ALGORITHM, key, iv);
   
   let encrypted = cipher.update(text, 'utf8', 'base64');
   encrypted += cipher.final('base64');
@@ -60,7 +60,7 @@ export function decryptToken(encryptedData: string): string {
     
     const key = crypto.pbkdf2Sync(getMasterKey(), salt, 100000, 32, 'sha512');
     
-    const decipher = crypto.createDecipheriv(ALGORITHM, iv, key);
+    const decipher = crypto.createDecipheriv(ALGORITHM, key, iv);
     decipher.setAuthTag(authTag);
     
     let decrypted = decipher.update(encryptedText, 'base64', 'utf8');

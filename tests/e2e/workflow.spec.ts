@@ -7,7 +7,7 @@ test.describe('RecruitAI End-to-End Tests', () => {
     await page.goto('/');
     
     // Check that we stay on the landing page (no redirect if not logged in)
-    await expect(page).toHaveURL(/.*localhost:3000\/?$/);
+    await expect(page).toHaveURL(/.*localhost:(3000|3001)\/?$/);
     
     // Check that the login screen text is present
     await expect(page.locator('text=RecruitAI').first()).toBeVisible();

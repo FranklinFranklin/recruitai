@@ -56,7 +56,7 @@ export async function executeAIRequest<T = any>(request: AIGatewayRequest<T>) {
   // Fetch key securely from environment variables
   let apiKey;
   if (providerType === 'anthropic') apiKey = process.env.ANTHROPIC_API_KEY;
-  else if (providerType === 'google') apiKey = process.env.GOOGLE_API_KEY;
+  else if (providerType === 'google') apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_API_KEY;
   else apiKey = process.env.OPENAI_API_KEY;
   
   if (!apiKey && process.env.NODE_ENV === 'production') {
@@ -79,7 +79,7 @@ export async function executeAIRequest<T = any>(request: AIGatewayRequest<T>) {
 
   console.log(`[Langfuse LLMOps] Trace started for workflow: ${request.workflowId} | Model: ${providerType}`);
 
-  if (process.env.NODE_ENV !== 'production' && (!process.env.OPENAI_API_KEY && !process.env.ANTHROPIC_API_KEY)) {
+  if (process.env.NODE_ENV !== 'production' && !apiKey) {
      console.warn('API Keys not set. Using mocked response.');
      if (request.operation === 'EXTRACT_CV' && request.schema) {
          return {

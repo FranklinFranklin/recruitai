@@ -1,10 +1,11 @@
 'use server';
 
 import { requireSystemAdmin } from '@/lib/auth/utils';
-import { db } from '@/lib/db';
+import { db, withTenant } from '@/lib/db';
 import { teamInvitations, tenants } from '@/lib/db/schema';
 import crypto from 'crypto';
 import { Resend } from 'resend';
+import { z } from 'zod';
 
 const resend = new Resend(process.env.RESEND_API_KEY || 're_mock_123');
 
@@ -17,8 +18,12 @@ export async function generateAdminInviteToken(email: string, role: 'RECRUITER' 
   try {
     await requireSystemAdmin({ requireWriteAccess: true });
 
-    if (!tenantId) {
-      return { error: 'Tenant is required.' };
+    if (!tenantId || !z.string().uuid().safeParse(tenantId).success) {
+      return { error: 'Valid Tenant ID is required.' };
+    }
+
+    if (!['RECRUITER', 'TENANT_ADMIN'].includes(role)) {
+      return { error: 'Invalid role.' };
     }
 
     // Generate a secure random token
@@ -29,12 +34,14 @@ export async function generateAdminInviteToken(email: string, role: 'RECRUITER' 
     const expiresAt = new Date();
     expiresAt.setHours(expiresAt.getHours() + 24);
 
-    await db.insert(teamInvitations).values({
-      tenantId,
-      email,
-      role,
-      tokenHash,
-      expiresAt,
+    await withTenant(tenantId, async (tx) => {
+      await tx.insert(teamInvitations).values({
+        tenantId,
+        email,
+        role,
+        tokenHash,
+        expiresAt,
+      });
     });
 
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';

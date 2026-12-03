@@ -156,6 +156,10 @@ export const processCandidateIntake = inngest.createFunction(
           if (!result.success) {
             throw new Error(`ATS Sync failed: ${result.error}`);
           }
+
+          await withTenant(tenantId, async (tx) => {
+            await tx.update(candidates).set({ status: 'EXPORTED' }).where(eq(candidates.id, candidateId));
+          });
           
           // Notify the recruiter that it successfully pushed to ATS
           await notifyRecruiter(tenantId, `Candidate ${currentCandidate.firstName} ${currentCandidate.lastName} successfully synced to ATS.`, { candidateId, atsType: result.externalId });

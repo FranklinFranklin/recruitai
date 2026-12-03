@@ -1,4 +1,4 @@
-import { db } from '@/lib/db';
+import { withTenant } from '@/lib/db';
 import { integrationAccounts } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { decrypt } from './crypto';
@@ -65,7 +65,9 @@ class MockATSProvider implements ATSIntegration {
 }
 
 export async function getConfiguredATS(tenantId: string): Promise<ATSIntegration | null> {
-  const integrations = await db.select().from(integrationAccounts).where(eq(integrationAccounts.tenantId, tenantId));
+  const integrations = await withTenant(tenantId, async (tx) => {
+    return tx.select().from(integrationAccounts).where(eq(integrationAccounts.tenantId, tenantId));
+  });
   
   if (!integrations || integrations.length === 0) return null;
 

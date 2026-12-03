@@ -15,7 +15,7 @@ export class BullhornProvider implements ATSIntegration {
     try {
       // In a real implementation, you would obtain a BhRestToken here first,
       // but we assume the token passed is the active REST token for this example.
-      const url = `${this.endpoint}entity/Candidate?BhRestToken=${this.token}`;
+      const url = `${this.endpoint}entity/Candidate?BhRestToken=${encodeURIComponent(this.token)}`;
       
       const payload = {
         firstName: candidateData.firstName,

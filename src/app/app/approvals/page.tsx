@@ -73,7 +73,7 @@ export default async function ApprovalsPage() {
         resolvedJobTitle = undefined;
       }
 
-      let cleanFirstName = c.firstName || '';
+      const cleanFirstName = c.firstName || '';
       let cleanLastName = c.lastName || '';
       const titleWordsPattern = /\b(?:Business Partner|Corporate Recruiter|Full Stack Developer|Solutions Architect|Product Designer|Financieel Controller|Supply Chain Manager|Security Engineer|Growth Specialist|Customer Success Manager|Manager|Developer|Engineer|Architect|Consultant|Specialist|Adviseur|Coordinator|Coördinator|Recruiter|Analist|Analyst)\b/gi;
 

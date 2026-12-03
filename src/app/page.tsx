@@ -22,8 +22,8 @@ export default async function Home() {
       // Fallback
     }
 
-    // VIP and E2E Test Fallback if DB is unavailable or user doesn't exist
-    if (session.user.email === 'admin@recruitai.local' || session.user.email.toLowerCase() === 'techuisict@gmail.com') {
+    // Local development fallback if DB is unavailable
+    if (process.env.NODE_ENV !== 'production' && session.user.email === 'admin@recruitai.local') {
       globalRole = 'SYSTEM_ADMIN';
     }
       

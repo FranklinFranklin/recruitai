@@ -46,7 +46,7 @@ export async function evaluateAIPolicy(request: PolicyRequest): Promise<PolicyDe
   }
 
   // 4. Allowed Operations Check
-  const allowedOperations = ['EXTRACT_CV', 'MATCH_VACANCIES', 'DRAFT_EMAIL'];
+  const allowedOperations = ['EXTRACT_CV', 'MATCH_VACANCIES', 'DRAFT_EMAIL', 'EXTRACT_VACANCY_RULES'];
   if (!allowedOperations.includes(request.operation)) {
     return { allowed: false, reason: `Operation ${request.operation} is not approved for AI automation.` };
   }

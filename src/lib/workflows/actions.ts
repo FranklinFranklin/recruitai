@@ -22,9 +22,17 @@ export async function uploadCandidateCV(formData: FormData) {
     throw new Error('Invalid file format. Only PDF is allowed.');
   }
 
+  const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+  if (file.size > MAX_FILE_SIZE) {
+    throw new Error('File exceeds 10MB limit.');
+  }
+
   // Parse PDF in memory
   const arrayBuffer = await file.arrayBuffer();
   const buffer = Buffer.from(arrayBuffer);
+  if (buffer.length < 5 || buffer.toString('utf8', 0, 5) !== '%PDF-') {
+    throw new Error('Invalid PDF file structure.');
+  }
   
   const rawText = await extractPdfText(buffer);
   const profile = await extractCandidateProfile(rawText, activeTenantId, file.name);
@@ -102,8 +110,10 @@ export async function submitApproval(candidateId: string, approved: boolean, not
     }
   });
 
-  // Enforce storage limits to quickly drop rejected CVs
-  await cleanupOldCandidates(activeTenantId);
+  // Enforce storage limits (avoid deleting the just-rejected candidate before Inngest handles it)
+  if (approved) {
+    await cleanupOldCandidates(activeTenantId);
+  }
 
   return { success: true };
 }

@@ -4,6 +4,7 @@ import { tenantSettings, candidates, securityEvents } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import crypto from 'crypto';
 import { inngest } from '@/lib/workflows/client';
+import { extractPdfText } from '@/lib/ai/cv-extractor';
 import arcjet, { tokenBucket } from '@arcjet/next';
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
@@ -93,11 +94,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid PDF file structure' }, { status: 415 });
     }
 
-    // 4. Mock Secure Upload
-    // In a real 2026 app, we would pipe this to an S3 bucket here via a presigned URL or direct AWS SDK.
-    // We mock this by generating a random key.
-    const objectKey = `${crypto.randomUUID()}.pdf`;
-    const secureDocumentUrl = `supabase://storage/cv-uploads/${tenantId}/${objectKey}`;
+    // 4. Extract PDF text & encode document for preview and durable processing
+    const rawText = await extractPdfText(buffer);
+    const secureDocumentUrl = `data:application/pdf;base64,${buffer.toString('base64')}`;
 
     // 5. Database Record Creation (using RLS)
     const [newCandidate] = await withTenant(tenantId, async (tx) => {
@@ -117,6 +116,8 @@ export async function POST(request: Request) {
         tenantId: tenantId,
         candidateId: newCandidate.id,
         documentUrl: secureDocumentUrl,
+        rawText,
+        fileName: file.name,
       }
     });
 

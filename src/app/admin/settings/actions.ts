@@ -1,7 +1,10 @@
 'use server';
 
 import { requireSystemAdmin } from '@/lib/auth/utils';
-import { TokenVault } from '@/lib/integrations/vault';
+import { db } from '@/lib/db';
+import { systemSettings } from '@/lib/db/schema';
+import { encryptToken } from '@/lib/security/encryption';
+import { eq } from 'drizzle-orm';
 
 export async function saveIntegrationKeys(keys: {
   openAiKey?: string;
@@ -13,31 +16,21 @@ export async function saveIntegrationKeys(keys: {
   // Only System Admins can save global integrations
   await requireSystemAdmin({ requireWriteAccess: true });
 
-  // For this MVP, we treat 'SYSTEM_GLOBAL' as the tenant ID for global keys
-  const GLOBAL_TENANT = 'SYSTEM_GLOBAL';
-
   if (keys.openAiKey) {
-    await TokenVault.saveTokens(GLOBAL_TENANT, 'OPENAI', {
-      accessToken: keys.openAiKey,
-    });
-  }
+    const encryptedKey = encryptToken(keys.openAiKey);
+    const existing = await db.query.systemSettings.findFirst();
 
-  if (keys.atsProvider && keys.atsKey) {
-    await TokenVault.saveTokens(GLOBAL_TENANT, keys.atsProvider, {
-      accessToken: keys.atsKey,
-    });
-  }
-
-  if (keys.slackKey) {
-    await TokenVault.saveTokens(GLOBAL_TENANT, 'SLACK', {
-      accessToken: keys.slackKey,
-    });
-  }
-
-  if (keys.teamsKey) {
-    await TokenVault.saveTokens(GLOBAL_TENANT, 'TEAMS', {
-      accessToken: keys.teamsKey,
-    });
+    if (existing) {
+      await db
+        .update(systemSettings)
+        .set({ encryptedOpenAiKey: encryptedKey, updatedAt: new Date() })
+        .where(eq(systemSettings.id, existing.id));
+    } else {
+      await db.insert(systemSettings).values({
+        llmProvider: 'openai',
+        encryptedOpenAiKey: encryptedKey,
+      });
+    }
   }
 
   return { success: true };

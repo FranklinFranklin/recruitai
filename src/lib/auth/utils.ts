@@ -4,6 +4,7 @@ import { db } from '@/lib/db';
 import { memberships, users } from '@/lib/db/schema';
 import { eq, and } from 'drizzle-orm';
 import { cookies, headers } from 'next/headers';
+import { z } from 'zod';
 
 /**
  * Ensures the current user is a SYSTEM_ADMIN or SYSTEM_AUDITOR.
@@ -59,6 +60,10 @@ export async function requireTenantMember(requestedTenantId?: string) {
   let finalTenantId = requestedTenantId 
     || headersList.get('x-tenant-id') 
     || cookieStore.get('x-active-tenant')?.value;
+
+  if (finalTenantId && !z.string().uuid().safeParse(finalTenantId).success) {
+    throw new Error('Unauthorized: Invalid tenant identifier.');
+  }
 
   try {
     if (!finalTenantId) {

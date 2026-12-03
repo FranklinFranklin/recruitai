@@ -1,17 +1,13 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { FileText, X, Download, ExternalLink } from 'lucide-react';
 
 export default function ViewCvButton({ url, candidateName }: { url?: string | null; candidateName?: string }) {
   const [isOpen, setIsOpen] = useState(false);
-  const [blobUrl, setBlobUrl] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!url) {
-      setBlobUrl(null);
-      return;
-    }
+  const blobUrl = useMemo(() => {
+    if (!url) return null;
 
     if (url.startsWith('data:application/pdf;base64,')) {
       try {
@@ -23,20 +19,23 @@ export default function ViewCvButton({ url, candidateName }: { url?: string | nu
         }
         const byteArray = new Uint8Array(byteNumbers);
         const blob = new Blob([byteArray], { type: 'application/pdf' });
-        const objectUrl = URL.createObjectURL(blob);
-        setBlobUrl(objectUrl);
-
-        return () => {
-          URL.revokeObjectURL(objectUrl);
-        };
+        return URL.createObjectURL(blob);
       } catch (e) {
         console.error('Failed to parse base64 PDF data:', e);
-        setBlobUrl(url);
+        return url;
       }
-    } else {
-      setBlobUrl(url);
     }
+
+    return url;
   }, [url]);
+
+  useEffect(() => {
+    if (blobUrl && blobUrl.startsWith('blob:')) {
+      return () => {
+        URL.revokeObjectURL(blobUrl);
+      };
+    }
+  }, [blobUrl]);
 
   const isPdf = Boolean(blobUrl || url);
 

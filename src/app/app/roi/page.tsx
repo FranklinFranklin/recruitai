@@ -2,7 +2,7 @@ import { requireTenantMember } from '@/lib/auth/utils';
 import { getDictionary } from "@/lib/i18n";
 import { db, withTenant } from '@/lib/db';
 import { candidates } from '@/lib/db/schema';
-import { count, eq } from 'drizzle-orm';
+import { count, eq, inArray } from 'drizzle-orm';
 import { BarChart as BarChartIcon, Euro, Clock, TrendingUp, Calendar, ArrowUpRight, Zap, CheckCircle2 } from 'lucide-react';
 import RealtimeRefresher from '../RealtimeRefresher';
 
@@ -14,7 +14,7 @@ export default async function ROIPage() {
   // Fetch real data to mix with our historical visualization
   const { totalCandidates, approvedCount, rejectedCount } = await withTenant(activeTenantId, async (tx) => {
     const total = await tx.select({ count: count() }).from(candidates);
-    const approved = await tx.select({ count: count() }).from(candidates).where(eq(candidates.status, 'APPROVED'));
+    const approved = await tx.select({ count: count() }).from(candidates).where(inArray(candidates.status, ['APPROVED', 'EXPORTED']));
     const rejected = await tx.select({ count: count() }).from(candidates).where(eq(candidates.status, 'REJECTED'));
     return {
       totalCandidates: total[0].count,
